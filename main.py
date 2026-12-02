@@ -282,6 +282,13 @@ def start_vulnerascan(
             print("[*] Step 1/5: Normalising alerts...")
             nmap_data = vulnerascan_status[scan_id]["results"]["nmap_results"] or []
             unified_alerts = normalise_all(all_raw_zap_alerts, nmap_data)
+            # Ensure alert_id is globally unique across scans and within the same scan
+            seen_alert_ids = {}
+            for alert in unified_alerts:
+                base_id = f"{scan_id}_{alert['alert_id']}"
+                count = seen_alert_ids.get(base_id, 0)
+                seen_alert_ids[base_id] = count + 1
+                alert["alert_id"] = base_id if count == 0 else f"{base_id}_{count}"
             print(f"[+] Normalised {len(unified_alerts)} alerts")
             
             # Step 2: Endpoint scoring
@@ -407,6 +414,7 @@ def start_vulnerascan(
             db_bg.commit()
             
         except Exception as e:
+            db_bg.rollback()
             vulnerascan_status[scan_id]["status"] = "failed"
             vulnerascan_status[scan_id]["current_action"] = "Scan failed due to an error."
             vulnerascan_status[scan_id]["error"] = str(e)

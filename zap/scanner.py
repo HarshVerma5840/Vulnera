@@ -46,7 +46,7 @@ class ZAPScanManager:
         except Exception as e:
             print(f"[-] Failed to connect to ZAP proxy: {e}")
             print(f"[-] Please ensure ZAP is running on {zap_host}:{zap_port}")
-            raise SystemExit(1)
+            raise ConnectionError(f"Failed to connect to ZAP proxy at {zap_host}:{zap_port}: {e}")
 
     def _configure_exclusions(self):
         print("[*] Configuring ZAP scan exclusions...")
